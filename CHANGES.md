@@ -1,5 +1,24 @@
 # Changes
 
+## 2026-12-04 v0.0.152
+
+### Fixes
+- Fixed `paste_into_editor_spec.rb` to stub `perform_insert` returning the
+  `vim_double` instead of stubbing `chat.vim`, matching the current code path.
+- Bumped `infobar` dependency to **>= 0.17.1** to replace DECSC/DECRC cursor
+  save/restore with absolute CUP, preventing position corruption when a pager
+  shares the terminal register.
+
+### Improvements
+- Removed `bigdecimal` runtime dependency, as it is a transitive requirement of
+  a downstream parser rather than a direct dependency.
+
+### Build & CI
+- Migrated from `test_dir` to `spec_dir` in `Rakefile` (gem_hadar **2.28.1**
+  DSL).
+- Removed the stale `test_files` array from the gemspec.
+- Raised `gem_hadar` development dependency to **>= 2.28.1**.
+
 ## 2026-11-28 v0.0.151
 
 ### Features
