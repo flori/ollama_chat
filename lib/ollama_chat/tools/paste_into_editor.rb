@@ -42,7 +42,6 @@ class OllamaChat::Tools::PasteIntoEditor
     text = tool_call.function.arguments.text
 
     vim = chat.perform_insert(text:, content: true)
-
     message = "The provided text has been successfully pasted into the " \
               "editor at line #{vim.line}, column #{vim.column}."
 

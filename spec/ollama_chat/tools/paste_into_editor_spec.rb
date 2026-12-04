@@ -33,9 +33,9 @@ describe OllamaChat::Tools::PasteIntoEditor do
       vim_double = instance_double(
         OllamaChat::Vim, line: 42, column: 7, file_path: '/tmp/test.rb'
       )
-      expect(chat).to receive(:vim).and_return(vim_double)
       expect(chat).to receive(:perform_insert)
             .with(text: custom_text, content: true)
+            .and_return(vim_double)
 
       result = described_class.new(chat).execute(tool_call)
       json   = json_object(result)

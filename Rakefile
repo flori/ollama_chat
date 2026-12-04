@@ -17,7 +17,7 @@ GemHadar do
     retrieval based on the conversation.
   EOT
 
-  test_dir    'spec'
+  spec_dir    'spec'
   ignore      '.*.sw[pon]', 'pkg', 'Gemfile.lock', '.AppleDouble', '.bundle',
     '.yardoc', 'doc', 'tags', 'corpus', 'coverage', '/config/searxng/*',
     '.starscope.db', 'cscope.out', 'errors.lst', 'tmp/*', '.obsidian'
@@ -55,7 +55,6 @@ GemHadar do
   dependency             'search_ui',             '>= 0.4'
   dependency             'amatch',                '~> 0.4'
   dependency             'pdf-reader',            '~> 2.0'
-  dependency             'bigdecimal',            '~> 3.1'
   dependency             'csv',                   '~> 3.0'
   dependency             'const_conf',            '~> 0.9'
   dependency             'context_spook',         '~> 1.7'
