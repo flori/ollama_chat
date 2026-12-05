@@ -208,6 +208,77 @@ describe OllamaChat::Tools::ReadFile do
     expect(pruned['line_count']).to eq 1
   end
 
+  it 'does not prune read_file results for a different path' do
+    asset_path = asset('example.rb')
+    other_path = asset('example.csv')
+    prior_msg = OllamaChat::Message.new(
+      role: 'user',
+      tool_name: 'read_file',
+      content: JSON.generate(
+        path: other_path,
+        content: '1: name,age,role',
+        line_numbers: true,
+        line_count: 5,
+        checksum: 'beefcafe',
+        message: 'Read 1.0 B (20 B) from "example.csv".'
+      )
+    )
+    chat.messages << prior_msg
+
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'read_file',
+        arguments: double(
+          path: asset_path,
+          start_line: nil,
+          end_line: nil,
+          line_numbers: true,
+        )
+      )
+    )
+    tool.execute(tool_call)
+
+    untouched = JSON.parse(prior_msg.content)
+    expect(untouched['content']).to eq '1: name,age,role'
+    expect(untouched['checksum']).to eq 'beefcafe'
+  end
+
+  it 'handles prior read_file results without a message key' do
+    asset_path = asset('example.rb')
+    prior_msg = OllamaChat::Message.new(
+      role: 'user',
+      tool_name: 'read_file',
+      content: JSON.generate(
+        path: asset_path,
+        content: '1: puts "Hello World!"',
+        line_numbers: true,
+        line_count: 1,
+        checksum: 'deadbeef'
+      )
+    )
+    chat.messages << prior_msg
+
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'read_file',
+        arguments: double(
+          path: asset_path,
+          start_line: nil,
+          end_line: nil,
+          line_numbers: true,
+        )
+      )
+    )
+    tool.execute(tool_call)
+
+    pruned = JSON.parse(prior_msg.content)
+    expect(pruned['content']).to eq\
+      '(Pruned because of subsequent read_file calls)'
+    expect(pruned).not_to have_key 'message'
+  end
+
   it 'does not prefix lines when line_numbers is false' do
     tool_call = double(
       'ToolCall',
