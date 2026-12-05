@@ -83,17 +83,21 @@ class OllamaChat::Tools::ReadFile
     end_line     = args.end_line.full?
     line_numbers = args.line_numbers
     line_numbers.nil? and line_numbers = !!tool_config.line_numbers?
+    full_read = line_numbers && !start_line && !end_line
 
     path                = assert_valid_path(args.path, tool_config.allowed?, check: :file)
     full_content        = path.read
     content, line_count = extract_range(full_content, start_line, end_line, line_numbers:)
-    checksum            = '%08x' % Zlib.crc32(full_content) if line_numbers && !start_line && !end_line
+    checksum            = '%08x' % Zlib.crc32(full_content) if full_read
     es                  = OllamaChat::TokenEstimator.estimate(content)
     message             = "Read #{es.tokens_formatted} (#{es.bytes_formatted}) from #{path.to_s.inspect}."
+
+    prune_history(path) if full_read
+
     chat.log(:info, "File read", data: {
       tool: name, path: path.to_s, bytes: es.bytes_formatted, tokens: es.tokens_formatted
     })
-    checksum and prune_history(path)
+
     {
       path:         ,
       content:      ,
