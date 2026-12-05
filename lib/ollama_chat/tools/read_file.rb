@@ -93,7 +93,7 @@ class OllamaChat::Tools::ReadFile
     chat.log(:info, "File read", data: {
       tool: name, path: path.to_s, bytes: es.bytes_formatted, tokens: es.tokens_formatted
     })
-
+    checksum and prune_history(path)
     {
       path:         ,
       content:      ,
@@ -142,6 +142,34 @@ class OllamaChat::Tools::ReadFile
       break if ln >= e
     end
     return new_content, total_line_count
+  end
+
+  # Prunes stale `read_file` results from the conversation history after
+  # a successful full read (line-numbered, no range). This removes
+  # previously-read snapshots of the same path that could confuse the
+  # model with outdated line numbers during `patch_file`. The original
+  # content is replaced with a placeholder stub; `line_count` is
+  # preserved so the model retains file-length context.
+  #
+  # @param path [Pathname] the canonical path of the freshly read file
+  def prune_history(path)
+    chat.messages.each_message(tool: true, role: 'user') do |m|
+      m.tool_name == name or next
+      content_json =
+        begin
+          JSON.parse(m.content)
+        rescue JSON::ParserError => e
+          chat.log(:error, e)
+          next
+        end
+      content_json['path'] == path.to_path or next
+      new_content = '(Pruned because of subsequent read_file calls)'
+      content_json['content'] = new_content
+      content_json['message'].present? and
+        content_json['message'] += ' (%s)' % new_content
+      content_json.delete('checksum')
+      m.content = JSON.generate(content_json)
+    end
   end
 
   self

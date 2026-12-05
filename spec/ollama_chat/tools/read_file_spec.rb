@@ -169,6 +169,45 @@ describe OllamaChat::Tools::ReadFile do
     expect(json.checksum).to match(/\A[0-9a-f]{8}\z/)
   end
 
+  it 'prunes previous read_file results for the same path on full read' do
+    asset_path = asset('example.rb')
+    prior_msg = OllamaChat::Message.new(
+      role: 'user',
+      tool_name: 'read_file',
+      content: JSON.generate(
+        path: asset_path,
+        content: '1: puts "Hello World!"',
+        line_numbers: true,
+        line_count: 1,
+        checksum: 'deadbeef',
+        message: 'Read 1.0 B (20 B) from "example.rb".'
+      )
+    )
+    chat.messages << prior_msg
+
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'read_file',
+        arguments: double(
+          path: asset_path,
+          start_line: nil,
+          end_line: nil,
+          line_numbers: true,
+        )
+      )
+    )
+    tool.execute(tool_call)
+
+    pruned = JSON.parse(prior_msg.content)
+    expect(pruned['content']).to eq\
+      '(Pruned because of subsequent read_file calls)'
+    expect(pruned['message'])
+      .to include('(Pruned because of subsequent read_file calls)')
+    expect(pruned).not_to have_key 'checksum'
+    expect(pruned['line_count']).to eq 1
+  end
+
   it 'does not prefix lines when line_numbers is false' do
     tool_call = double(
       'ToolCall',
