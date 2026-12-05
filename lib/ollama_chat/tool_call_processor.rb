@@ -22,8 +22,9 @@ class OllamaChat::ToolCallProcessor
   # @param output [IO] the output stream for feedback (default: STDOUT)
   def initialize(chat:, output: STDOUT)
     super(output:)
-    @chat = chat
-    @results = Hash.new { |h, name| h[name] = [] }
+    @chat     = chat
+    @results  = Hash.new { |h, name| h[name] = [] }
+    @deny_all = false
   end
 
   # Processes tool calls from a response, executing each tool and
@@ -76,25 +77,39 @@ class OllamaChat::ToolCallProcessor
       feedback(?\n, output:)
       function  = JSON.pretty_generate(tool_call.function)
       chat.log(:info, "Tool call received", data: { tool: name, function: })
-      confirmed, resolve = confirm_tool(name, function)
-      start  = Time.now
-      result = nil
-      case confirmed
-      when :denied
-        result = JSON(message: 'User denied confirmation!', resolve:)
+      if @deny_all
+        result = JSON(
+          message: 'User denied confirmation!',
+          resolve: 'User denied all remaining tool calls in this turn. '\
+                   'Ask the user for instructions on how to proceed.'
+        )
         feedback(?\n)
         feedback(
-          ("Execution of tool %s denied by user.\n\n" % [ bold { name } ]),
+          ("Execution of tool %s denied by user (deny-all).\n\n" %
+           [ bold { name } ]),
           type: :denied
         )
-        chat.log(:warn, "Tool execution denied", data: { tool: name, reason: :denied })
+        chat.log(:warn, "Tool execution denied", data: { tool: name, reason: :deny_all })
       else
-        symbol = confirmed == :implicit ? '☑️ ' : '✅'
-        feedback(
-          ("\n%s Execution of tool %s confirmed.\n\n" % [ symbol, bold { name } ])
-        )
-        result = OllamaChat::Tools.registered_tool(name, chat:).execute(tool_call)
-        chat.log(:info, "Tool execution confirmed", data: { tool: name, confirmed: })
+        start  = Time.now
+        confirmed, resolve = confirm_tool(name, function)
+        case confirmed
+        when :denied
+          result = JSON(message: 'User denied confirmation!', resolve:)
+          feedback(?\n)
+          feedback(
+            ("Execution of tool %s denied by user.\n\n" % [ bold { name } ]),
+            type: :denied
+          )
+          chat.log(:warn, "Tool execution denied", data: { tool: name, reason: :denied })
+        else
+          symbol = confirmed == :implicit ? '☑️ ' : '✅'
+          feedback(
+            ("\n%s Execution of tool %s confirmed.\n\n" % [ symbol, bold { name } ])
+          )
+          result = OllamaChat::Tools.registered_tool(name, chat:).execute(tool_call)
+          chat.log(:info, "Tool execution confirmed", data: { tool: name, confirmed: })
+        end
       end
 
       @results[name] << result
@@ -121,7 +136,8 @@ class OllamaChat::ToolCallProcessor
         warn:     ,
         size:     es.bytes_formatted,
         tokens:   es.tokens_formatted,
-        duration: Tins::Duration.new(Time.now - start).to_human(style: :abbrev),
+        duration: start &&
+          Tins::Duration.new(Time.now - start).to_human(style: :abbrev),
       }
     end
 
@@ -144,7 +160,9 @@ class OllamaChat::ToolCallProcessor
   end
 
   # Drains all accumulated results, yielding each entry to the block,
-  # then clears the internal storage.
+  # then clears the internal storage and resets the deny-all flag
+  # (drain is called once per turn, so the flag never leaks across
+  # turns).
   #
   # @yield [index, tool_name, content] each result entry
   # @return [true, false] whether any results were present
@@ -156,6 +174,7 @@ class OllamaChat::ToolCallProcessor
     end.present?
   ensure
     @results.clear
+    @deny_all = false
   end
 
   # Clears all accumulated results without yielding them.
@@ -170,6 +189,11 @@ class OllamaChat::ToolCallProcessor
   # `:implicit`, `:explicit`, `:denied` and `resolve` is an optional
   # instruction string for the LLM.
   #
+  # @note Pressing `a` (deny-all) sets the internal deny-all flag as a
+  #   side effect, causing all remaining tool calls in the current turn
+  #   to be auto-denied without prompting. The flag is reset by
+  #   {#drain}.
+  #
   # @param name [String] the tool name
   # @param function [String] pretty-printed JSON of the tool call
   # @return [Array(Symbol, String?)]
@@ -183,13 +207,16 @@ class OllamaChat::ToolCallProcessor
           ("I want to execute tool %s\n%s\n" % [ bold { name }, italic { function }, ]),
           type: :alarm
         )
-        prompt  = '❓ Allow ✅[y]es / ⛔️[n]o / 📝[i]nstruct? '
-        answer  = chat.confirm?(prompt:)&.to_s&.downcase
+        prompt  = '❓ Allow ✅[y]es / ⛔️[n]o / 🅰[a]ll / 📝[i]nstruct? '
+        answer  = chat.confirm?(prompt:)&.to_s
         resolve = 'You **MUST** ask the user for instructions on how to proceed!!!'
         case answer
-        when 'y'
+        when ?a
+          @deny_all = true
+          confirmed = :denied
+        when ?y
           confirmed = :explicit
-        when 'n'
+        when ?n
           confirmed = :denied
         else
           confirmed = :denied
