@@ -116,14 +116,14 @@ class OllamaChat::MessageList
 
   # Finds the most recent summary message in the list.
   #
-  # Scans backward from the tail for a message with
-  # `role == 'tool'` and `tool_name == 'summary'`.
+  # Scans backward from the tail for the first message matching
+  # +OllamaChat::Message#summary?+.
   #
   # @return [OllamaChat::Message, nil] the summary message, or
   #   `nil` if no summary has been inserted yet.
   def find_summary
     messages.reverse_each.find do |m|
-      m.role == 'tool' && m.tool_name == 'summary'
+      m.summary?
     end
   end
 
@@ -146,7 +146,7 @@ class OllamaChat::MessageList
 
     existing_summary = find_summary
     start = @messages.each_with_index.find do |m, i|
-      m.role == 'tool' && m.tool_name == 'summary' and break i + 1
+      m.summary? and break i + 1
     end
     start ||= 0
     start   = start.clamp(0..(@messages.size - 1))
@@ -158,7 +158,7 @@ class OllamaChat::MessageList
 
     candidates = @messages[start...cut]
       .reject { |m| m.role == 'system' }
-      .reject { |m| m.role == 'tool' && m.tool_name == 'summary' }
+      .reject(&:summary?)
     return nil if candidates.empty?
 
     cand_es = OllamaChat::TokenEstimator::Crude.new(
@@ -233,9 +233,7 @@ class OllamaChat::MessageList
   #
   # @return [Array<OllamaChat::Message>] the messages to send to the LLM
   def compacted_messages
-    idx = @messages.rindex do |m|
-      m.role == 'tool' && m.tool_name == 'summary'
-    end
+    idx = @messages.rindex(&:summary?)
     return to_ary if idx.nil?
 
     system = @messages.take_while { |m| m.role == 'system' }
@@ -411,7 +409,7 @@ class OllamaChat::MessageList
     what = Array(what).map(&:to_sym)
     messages.map do |message|
       message = message.dup
-      message.content = '' if what.include?(:tools) && message.tool?
+      message.content = '' if what.include?(:tools) && message.tool? && !message.summary?
       message.images = nil if what.include?(:images)
       message.thinking = nil if what.include?(:thinking)
       message

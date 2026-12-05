@@ -56,6 +56,16 @@ describe OllamaChat::MessageList do
     expect(list.messages.last.content).to eq ''
   end
 
+  it 'cleans messages but keeps summary content' do
+    list << OllamaChat::Message.new(role: 'tool', content: 'tool call', tool_name: 'test')
+    list << OllamaChat::Message.new(role: 'tool', tool_name: 'summary', content: 'narrative')
+
+    list.clean_messages!
+
+    expect(list.messages[1].content).to eq ''
+    expect(list.messages.last.content).to eq 'narrative'
+  end
+
   it 'can be added to' do
     expect(list.size).to eq 1
     list << OllamaChat::Message.new(role: 'user', content: 'world')
@@ -286,7 +296,7 @@ describe OllamaChat::MessageList do
       list.compact!
 
       expect(list.size).to eq before + 1
-      summary = list.messages.find { _1.tool_name == 'summary' }
+      summary = list.messages.find(&:summary?)
       expect(summary).not_to be_nil
       expect(summary.role).to eq 'tool'
       expect(summary.content).to eq 'narrative'
@@ -325,7 +335,7 @@ describe OllamaChat::MessageList do
       list.compact!
 
       expect(list.size).to eq before
-      summaries = list.messages.select { _1.tool_name == 'summary' }
+      summaries = list.messages.select(&:summary?)
       expect(summaries.size).to eq 1
       expect(summaries.first.content).to eq 'new'
     end

@@ -86,6 +86,17 @@ module OllamaChat::MessageMixin
     tool_name.present?
   end
 
+  # Returns true if the message is the compaction summary message.
+  #
+  # The summary is a +tool+ message with +tool_name+ equal to
+  # +'summary'+, created by `OllamaChat::MessageList#compact!`.
+  #
+  # @return [Boolean] true if the message is the summary message,
+  #   false otherwise.
+  def summary?
+    role == 'tool' && tool_name == 'summary'
+  end
+
   # Converts the message to a JSON-compatible hash, including the sender name and group UUID.
   #
   # @param a [Array] optional arguments for JSON conversion.

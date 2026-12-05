@@ -106,6 +106,26 @@ describe OllamaChat::Message do
       end
     end
 
+    describe '#summary?' do
+      it 'returns true for a tool message named summary' do
+        msg = described_class.new(
+          role: 'tool', content: 'narrative', tool_name: 'summary',
+        )
+        expect(msg.summary?).to be true
+      end
+
+      it 'returns false for other tool messages' do
+        msg = described_class.new(
+          role: 'tool', content: 'result', tool_name: 'read_file',
+        )
+        expect(msg.summary?).to be false
+      end
+
+      it 'returns false when tool_name is nil' do
+        expect(message.summary?).to be false
+      end
+    end
+
     describe '#as_json' do
       it 'includes sender_name and group_uuid when set' do
         msg = described_class.new(
