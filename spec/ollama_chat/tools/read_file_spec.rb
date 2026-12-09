@@ -279,6 +279,31 @@ describe OllamaChat::Tools::ReadFile do
     expect(pruned).not_to have_key 'message'
   end
 
+  it 'skips prior read_file results with nil content' do
+    asset_path = asset('example.rb')
+    prior_msg = OllamaChat::Message.new(
+      role: 'user',
+      tool_name: 'read_file',
+      content: nil
+    )
+    chat.messages << prior_msg
+
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'read_file',
+        arguments: double(
+          path: asset_path,
+          start_line: nil,
+          end_line: nil,
+          line_numbers: true,
+        )
+      )
+    )
+    expect { tool.execute(tool_call) }.not_to raise_error
+    expect(prior_msg.content).to be_nil
+  end
+
   it 'does not prefix lines when line_numbers is false' do
     tool_call = double(
       'ToolCall',

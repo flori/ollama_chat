@@ -159,9 +159,10 @@ class OllamaChat::Tools::ReadFile
   def prune_history(path)
     chat.messages.each_message(tool: true, role: 'user') do |m|
       m.tool_name == name or next
+      content = m.content.to_s
       content_json =
         begin
-          JSON.parse(m.content)
+          JSON.parse(content)
         rescue JSON::ParserError => e
           chat.log(:error, e)
           next
