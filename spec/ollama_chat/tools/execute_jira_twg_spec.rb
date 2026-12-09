@@ -48,6 +48,28 @@ describe OllamaChat::Tools::ExecuteJIRATWG do
     end
   end
 
+  context 'when build_command constructs the argv' do
+    let(:tool) { described_class.new(chat).expose }
+
+    it 'prepends the twg path to the split arguments' do
+      expect(
+        tool.build_command('/opt/twg', 'jira workitem get DEV-29042')
+      ).to eq %w[/opt/twg jira workitem get DEV-29042]
+    end
+
+    it 'strips a leading bare twg so the executable is not doubled' do
+      expect(
+        tool.build_command('/opt/twg', 'twg jira workitem get DEV-29042')
+      ).to eq %w[/opt/twg jira workitem get DEV-29042]
+    end
+
+    it 'strips a leading twg given as a path' do
+      expect(
+        tool.build_command('/opt/twg', './twg jira workitem get DEV-29042')
+      ).to eq %w[/opt/twg jira workitem get DEV-29042]
+    end
+  end
+
   context 'when twg returns pretty-printed JSON' do
     let(:command) { 'jira workitem get DEV-29042' }
 

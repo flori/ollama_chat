@@ -61,8 +61,7 @@ class OllamaChat::Tools::ExecuteJIRATWG
       raise OllamaChat::ConfigMissingError,
         'Require env var %s configuration for TWG CLI' %
           OC::OLLAMA::CHAT::TOOLS::JIRA::TWG!.env_var_name
-    args   = Shellwords.shellsplit(command)
-    cmd    = [twg_path] + args
+    cmd    = build_command(twg_path, command)
     result = OllamaChat::Utils::Fetcher.execute(cmd, &:read)
     if status = $?.exitstatus.nonzero?
       raise OllamaChat::ExecuteError,
@@ -76,6 +75,19 @@ class OllamaChat::Tools::ExecuteJIRATWG
   rescue => e
     chat.log(:error, e, data: { tool: name, command: })
     { error: e.class, message: e.message }.to_json
+  end
+
+  # Builds the executable command array by parsing +command+ with
+  # `Shellwords.shellsplit` and dropping a leading `twg` token — the LLM
+  # sometimes copies the full executable invocation from the twg docs.
+  #
+  # @param twg_path [String] resolved path to the twg executable
+  # @param command [String] raw command string from the tool call
+  # @return [Array<String>] the full command array to pass to the fetcher
+  def build_command(twg_path, command)
+    args = Shellwords.shellsplit(command)
+    args.shift if args.first && File.basename(args.first) == 'twg'
+    [twg_path] + args
   end
 
   self
