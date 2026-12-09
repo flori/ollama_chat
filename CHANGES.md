@@ -1,5 +1,16 @@
 # Changes
 
+## 2026-12-09 v0.0.154
+
+### Fixes
+- Guard `prune_history` in `OllamaChat::Tools::ReadFile` against `nil` content
+  by coercing `m.content` to a string, preventing `TypeError` when `JSON.parse`
+  is called on `nil` values (e.g., after `/conversation clean`).
+
+### Testing
+- Added a spec for `OllamaChat::Tools::ReadFile` verifying that prior
+  `read_file` results with `nil` content are skipped without raising an error.
+
 ## 2026-12-09 v0.0.153
 
 ### Features
