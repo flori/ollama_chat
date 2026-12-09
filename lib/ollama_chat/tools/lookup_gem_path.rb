@@ -1,3 +1,5 @@
+require 'bundler'
+
 # A tool for looking up gem paths.
 #
 # This tool allows the chat client to find the installation paths of gems
@@ -69,8 +71,6 @@ class OllamaChat::Tools::LookupGemPath
   # @return [String] a JSON string containing gem information or JSON error string
   def lookup_gem_path(gem_name)
     # Use Bundler to find the gem in the locked dependencies
-    require 'bundler'
-
     gem_spec = nil
 
     if lazy_spec = Bundler.locked_gems.specs.find { |spec| spec.name == gem_name }
