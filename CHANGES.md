@@ -1,5 +1,48 @@
 # Changes
 
+## 2026-12-09 v0.0.153
+
+### Features
+- Added a `deny-all` option to the tool confirmation prompt; pressing `a` now
+  denies all remaining tool calls in the current turn.
+- Added `OllamaChat::Message#summary?` predicate to identify compaction summary
+  messages.
+- Added `prune_history` to `OllamaChat::Tools::ReadFile` to replace stale
+  `read_file` results in the conversation history with a placeholder stub when
+  a full read is performed.
+
+### Fixes
+- Fixed `OllamaChat::Tools::ExecuteJIRATWG` to strip a leading `twg` token from
+  the command argument, preventing the executable path from being doubled when
+  the LLM includes it.
+- Fixed `OllamaChat::MessageList#clean_messages` to preserve the content of
+  summary messages when stripping tool content.
+- Fixed `OllamaChat::ToolCallProcessor` to guard the `duration` statistic
+  against `nil` values for denied tool calls.
+
+### Improvements
+- Moved `require 'bundler'` to the top of
+  `lib/ollama_chat/tools/lookup_gem_path.rb` to avoid redundant loading.
+- Extracted argv assembly in `OllamaChat::Tools::ExecuteJIRATWG` into a private
+  `build_command` method to improve testability.
+- Extracted the full-read condition in `OllamaChat::Tools::ReadFile` into a
+  `full_read` local variable to decouple pruning logic from checksum
+  computation.
+- Replaced inline summary message checks in `OllamaChat::MessageList` with the
+  new `#summary?` predicate.
+- Disabled `resolve_tag` by default in `default_config.yml`.
+
+### Testing
+- Added specs for `OllamaChat::Tools::ExecuteJIRATWG#build_command` covering
+  bare `twg`, path-based `twg`, and no `twg` scenarios.
+- Added edge-case specs for `OllamaChat::Tools::ReadFile#prune_history`
+  verifying that different paths are untouched and results without a `message`
+  key are handled correctly.
+- Added specs for `OllamaChat::Message#summary?` and summary content
+  preservation in `clean_messages!`.
+- Added specs for the `deny-all` tool confirmation flow, including flag reset
+  between turns.
+
 ## 2026-12-04 v0.0.152
 
 ### Fixes
