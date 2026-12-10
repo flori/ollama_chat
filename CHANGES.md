@@ -1,5 +1,36 @@
 # Changes
 
+## 2026-12-10 v0.0.155
+
+### Features
+- Added `execute_sem_ai` tool for executing Semaphore CI/CD commands via the
+  `sem-ai` CLI binary.
+  - Supports command families including `project`, `workflow`, `pipeline`,
+    `job`, `analytics`, `test`, `deploy`, `secret`, `artifact`, and compound
+    diagnostics.
+  - Configurable via `OC::OLLAMA::CHAT::TOOLS::SEMAPHORE::SEM_AI` constant or
+    the `OLLAMA_CHAT_TOOLS_SEMAPHORE_SEM_AI` environment variable.
+  - Opt-in tool requiring confirmation before execution.
+- Added `execute_sentry` tool for executing Sentry error tracking commands via
+  the `sentry` CLI binary.
+  - Supports command families including `issue`, `org`, `project`, and `auth`,
+    with Seer AI root-cause analysis capabilities.
+  - Configurable via `OC::OLLAMA::CHAT::TOOLS::SENTRY::COMMAND` constant or the
+    `OLLAMA_CHAT_TOOLS_SENTRY_COMMAND` environment variable.
+  - Opt-in tool requiring confirmation before execution.
+
+### Testing
+- Added 14 spec examples for `execute_sem_ai` covering command construction,
+  JSON output handling, plain text output, quoted arguments, missing commands,
+  fetcher exceptions, and non-zero exit statuses.
+- Added 13 spec examples for `execute_sentry` covering command construction,
+  structured JSON detection, rich-table default output, quoted arguments,
+  missing commands, fetcher exceptions, and non-zero exit statuses.
+
+### Documentation
+- Updated README to include `execute_sem_ai` and `execute_sentry` in the tools
+  table, external dependencies table, and environment variables list.
+
 ## 2026-12-09 v0.0.154
 
 ### Fixes
