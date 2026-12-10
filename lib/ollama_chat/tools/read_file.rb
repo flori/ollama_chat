@@ -25,12 +25,15 @@ class OllamaChat::Tools::ReadFile
       function: Tool::Function.new(
         name:,
         description: <<~EOT,
-          File reader – Returns raw text from path if it’s within allowed
-          directories. No side effects; useful for inspecting config or source
-          files. You can optionally specify a line range to read. You can also
-          enable prefixing with line numbers; this is highly recommended (and
-          practically mandatory) before calling `open_file_in_editor` to ensure
-          the line range is precise.
+          File reader – Returns raw text from path if it’s within
+          allowed directories. No side effects; useful for inspecting
+          config or source files. You can optionally specify a line
+          range to read. When `line_numbers: true`, each line is
+          prefixed with its number and a 4-hex content hash (e.g.
+          `666: a3f2: def foo`). The hash is the anchor for
+          `patch_file` — copy it from the read output to verify the
+          file hasn’t changed on disk. Partial reads yield usable
+          anchors, so read only the region you need.
         EOT
         parameters: Tool::Function::Parameters.new(
           type: 'object',
@@ -53,8 +56,10 @@ class OllamaChat::Tools::ReadFile
             line_numbers: Tool::Function::Parameters::Property.new(
               type: 'boolean',
               description: <<~EOT
-                Whether to prefix each line with its line number, e.g.
-                "666: The line content…" (default: #{!!tool_config.line_numbers?})
+                Whether to prefix each line with its line number and
+                content hash, e.g.
+                "666: a3f2: The line content…"
+                (default: #{!!tool_config.line_numbers?})
               EOT
             )
           },
@@ -88,7 +93,6 @@ class OllamaChat::Tools::ReadFile
     path                = assert_valid_path(args.path, tool_config.allowed?, check: :file)
     full_content        = path.read
     content, line_count = extract_range(full_content, start_line, end_line, line_numbers:)
-    checksum            = '%08x' % Zlib.crc32(full_content) if full_read
     es                  = OllamaChat::TokenEstimator.estimate(content)
     message             = "Read #{es.tokens_formatted} (#{es.bytes_formatted}) from #{path.to_s.inspect}."
 
@@ -106,7 +110,6 @@ class OllamaChat::Tools::ReadFile
       end_line:     ,
       line_numbers: ,
       line_count:   ,
-      checksum:     ,
       message:      ,
     }.compact.to_json
   rescue => e
@@ -142,7 +145,12 @@ class OllamaChat::Tools::ReadFile
       ln = index + 1
       next if ln < s
 
-      new_content << (line_numbers ? "#{ln}: #{line}" : line)
+      if line_numbers
+        new_content << "#{ln}: #{OllamaChat::Utils::LineHash.for(line)}: #{line}"
+      else
+        new_content << line
+      end
+
       break if ln >= e
     end
     return new_content, total_line_count

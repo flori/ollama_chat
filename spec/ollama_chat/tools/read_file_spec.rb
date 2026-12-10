@@ -42,12 +42,12 @@ describe OllamaChat::Tools::ReadFile do
     json = json_object(result)
     expect(json.path).to include 'example.rb'
     expect(json.content).to eq <<~EOT
-      1: puts "Hello World!"
+      1: 3171: puts "Hello World!"
     EOT
     expect(json.message).to match(/Read .+ from/)
     expect(json.mtime).to match(/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)
     expect(json.line_count).to eq 1
-    expect(json.checksum).to match(/\A[0-9a-f]{8}\z/)
+    expect(json.checksum).not_to be_present
     expect(described_class.summary_template(result:))\
       .to match(/Read .+ from/)
   end
@@ -99,7 +99,7 @@ describe OllamaChat::Tools::ReadFile do
     )
     result = tool.execute(tool_call)
     json = json_object(result)
-    expect(json.content).to eq "1: puts \"Hello World!\"\n"
+    expect(json.content).to eq "1: 3171: puts \"Hello World!\"\n"
     expect(json.message).to match(/Read .+ from/)
     expect(json.mtime).to match(/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)
     expect(json.line_count).to eq 1
@@ -121,7 +121,7 @@ describe OllamaChat::Tools::ReadFile do
     )
     result = tool.execute(tool_call)
     json = json_object(result)
-    expect(json.content).to eq "1: puts \"Hello World!\"\n"
+    expect(json.content).to eq "1: 3171: puts \"Hello World!\"\n"
     expect(json.message).to match(/Read .+ from/)
     expect(json.mtime).to match(/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)
     expect(json.line_count).to eq 1
@@ -164,9 +164,9 @@ describe OllamaChat::Tools::ReadFile do
     )
     result = tool.execute(tool_call)
     json = json_object(result)
-    expect(json.content).to include("1: puts \"Hello World!\"\n")
+    expect(json.content).to include("1: 3171: puts \"Hello World!\"\n")
     expect(json.line_count).to eq 1
-    expect(json.checksum).to match(/\A[0-9a-f]{8}\z/)
+    expect(json.checksum).not_to be_present
   end
 
   it 'prunes previous read_file results for the same path on full read' do
@@ -341,8 +341,8 @@ describe OllamaChat::Tools::ReadFile do
     result = tool.execute(tool_call)
     json = json_object(result)
     expect(json.content).to eq(<<~EOT)
-      2: John Doe,32,Software Engineer
-      3: Jane Smith,28,Marketing Manager
+      2: 430a: John Doe,32,Software Engineer
+      3: 3755: Jane Smith,28,Marketing Manager
     EOT
     expect(json.mtime).to match(/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)
     expect(json.line_count).to eq 5

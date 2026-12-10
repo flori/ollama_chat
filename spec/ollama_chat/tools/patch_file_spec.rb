@@ -51,6 +51,12 @@ describe OllamaChat::Tools::PatchFile do
       expect(result).not_to include('"Florian"')
     end
 
+    it 'applies when boundary hashes match' do
+      edits = [{ start_line: 3, end_line: 3, start_hash: '0488', text: '"Miyu"' }]
+      result = tool.apply_edits(File.read(test_file), edits)
+      expect(result).to include('"Miyu"')
+    end
+
     it 'defaults end_line to start_line for implicit single-line replacements' do
       edits = [{ start_line: 3, text: '"Surgical Miyu"' }]
       result = tool.apply_edits(File.read(test_file), edits)
@@ -122,25 +128,18 @@ describe OllamaChat::Tools::PatchFile do
       expect(result).not_to include('30')
     end
 
-
     it 'raises error when patching line 1 of an empty file' do
-      empty_file = test_file
-      File.write(empty_file, '')
-      text  = 'Initial content'
-      edits = [{ start_line: 1, end_line: 1, text: }]
-      expect(tool.apply_edits('', edits)).to eq text
-      File.delete(empty_file) if File.exist?(empty_file)
+      edits = [{ start_line: 1, end_line: 1, text: 'Initial content' }]
+      expect { tool.apply_edits('', edits) }.to\
+        raise_error(OllamaChat::ToolFunctionArgumentError, /out of range/)
     end
   end
 
   it 'can be executed successfully with valid edits' do
     const_conf_as('OC::DIFF_TOOL' => Pathname.new(`which true`.chomp))
     File.write(test_file, "Line 1\nLine 2\n")
-    content = File.read(test_file)
-
-    edits = [{ start_line: 2, end_line: 2, text: 'Modified Line 2' }]
-    checksum = '%08x' % Zlib.crc32(content)
-    args_double = double('Arguments', path: test_file, edits:, checksum:)
+    edits = [{ start_line: 2, end_line: 2, start_hash: '3e11', text: 'Modified Line 2' }]
+    args_double = double('Arguments', path: test_file, edits:)
     tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
 
     tmp_double = double('Tempfile', write: true, flush: true, path: '/tmp/test_patch')
@@ -190,13 +189,26 @@ describe OllamaChat::Tools::PatchFile do
     expect(json_object(result).error).to eq 'OllamaChat::ToolFunctionArgumentError'
   end
 
-  it 'raises error when checksum mismatches' do
-    File.write(test_file, "Line 1\nLine 2\n")
-    args_double = double('Arguments', path: test_file, edits: [], checksum: 'deadbeef')
+  it 'raises error when an edit is missing start_hash' do
+    args_double = double('Arguments', path: test_file, edits: [{ start_line: 2, text: 'X' }])
     tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
 
     result = tool.execute(tool_call)
-    expect(json_object(result).error).to eq 'OllamaChat::ToolFunctionArgumentError'
+    json = json_object(result)
+    expect(json.error).to eq 'OllamaChat::ToolFunctionArgumentError'
+    expect(json.message).to include('start_hash')
+  end
+
+  it 'raises error when a boundary hash mismatches' do
+    File.write(test_file, "Line 1\nLine 2\n")
+    edits = [{ start_line: 2, end_line: 2, start_hash: 'deadbeef', text: 'X' }]
+    args_double = double('Arguments', path: test_file, edits:)
+    tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
+
+    result = tool.execute(tool_call)
+    json = json_object(result)
+    expect(json.error).to eq 'OllamaChat::ToolFunctionArgumentError'
+    expect(json.message).to include('Hash mismatch')
   ensure
     File.delete(test_file) if File.exist?(test_file)
   end
@@ -213,11 +225,8 @@ describe OllamaChat::Tools::PatchFile do
     it 'includes syntax_check fail on broken .rb patch' do
       const_conf_as('OC::DIFF_TOOL' => Pathname.new(`which true`.chomp))
       File.write(test_rb_file, "def foo\n  42\nend\n")
-      content = File.read(test_rb_file)
-
-      edits = [{ start_line: 2, end_line: 2, text: 'end' }]
-      checksum = '%08x' % Zlib.crc32(content)
-      args_double = double('Arguments', path: test_rb_file, edits:, checksum:)
+      edits = [{ start_line: 2, end_line: 2, start_hash: 'e65d', text: 'end' }]
+      args_double = double('Arguments', path: test_rb_file, edits:)
       tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
 
       tmp_double = double('Tempfile', write: true, flush: true, path: '/tmp/test_patch')
@@ -240,11 +249,8 @@ describe OllamaChat::Tools::PatchFile do
     it 'omits syntax_check when no checker matches' do
       const_conf_as('OC::DIFF_TOOL' => Pathname.new(`which true`.chomp))
       File.write(test_file, "Line 1\nLine 2\n")
-      content = File.read(test_file)
-
-      edits = [{ start_line: 2, end_line: 2, text: 'Modified' }]
-      checksum = '%08x' % Zlib.crc32(content)
-      args_double = double('Arguments', path: test_file, edits:, checksum:)
+      edits = [{ start_line: 2, end_line: 2, start_hash: '3e11', text: 'Modified' }]
+      args_double = double('Arguments', path: test_file, edits:)
       tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
 
       tmp_double = double('Tempfile', write: true, flush: true, path: '/tmp/test_patch')

@@ -16,7 +16,6 @@ require 'csv'
 require 'socket'
 require 'shellwords'
 require 'context_spook'
-require 'zlib'
 
 # A chat client for interacting with Ollama models through a terminal
 # interface.

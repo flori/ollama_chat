@@ -21,41 +21,33 @@ class OllamaChat::Tools::PatchFile
       function: Tool::Function.new(
         name:,
         description: <<~EOT,
-          Patch applicator – Proposes changes to an existing file by replacing
-          specific line ranges. The tool applies these replacements in memory
-          and launches an interactive diff session (e.g., vimdiff) between the
-          original and the proposed version. Path of the file must be given,
-          existing, and be allowed.
+          Patch applicator – Proposes changes to an existing file by
+          replacing specific line ranges. The tool applies these
+          replacements in memory and launches an interactive diff
+          session (e.g., vimdiff) between the original and the
+          proposed version. Path of the file must be given, existing,
+          and be allowed.
 
           Multi-edit application: Edits are applied **bottom-up**
           (highest `start_line` first). All line numbers must
           reference the original file; earlier edits in the list do
           not shift the line positions of later ones.
-          Precision Hint: To identify exact line ranges for patching, first
-          read the target file using `read_file` with `line_numbers: true`.
 
-          CRITICAL: Line numbers may shift if the file was modified by a
-          previous patch or manually in the editor. Before any attempt to
-          patch, you should verify that the target lines still contain the
-          expected content. To save tokens, you can read just the range around
-          your target area using `read_file` with specific start/end lines.
+          LINE HASHES: Every line in a `read_file` result with
+          `line_numbers: true` carries a 4-hex content hash in its
+          prefix (e.g. `666: a3f2: def foo`). Copy `start_hash`
+          (and `end_hash` for multi-line edits) from the prefix of
+          the lines you are replacing. The tool recomputes each hash
+          from disk before opening the diff and rejects the patch if
+          any boundary is stale. Partial reads yield usable anchors —
+          no full file read required.
 
-          FRESHNESS CHECK: You MUST provide the current `checksum` (8 hex
-          digits long CRC32) of the file as returned by `read_file`. This
-          ensures you are patching the most recent version of the file and
-          prevents stale context errors.
-
-          IMPORTANT: The checksum is only returned by `read_file` when the
-          entire file is read with `line_numbers: true` (no start_line or
-          end_line specified). This is deliberate — you must have read the
-          complete file with line numbers before patching, ensuring you have
-          full context of the file's structure.
-
-          SYNTAX CHECK: After a successful patch, the tool automatically runs
-          a language-appropriate syntax check (e.g. `ruby -wc` for `.rb` files)
-          and reports any errors or warnings in the result message. You do NOT
-          need to invoke a separate syntax-check command afterwards; trust the
-          tool's own report.
+          SYNTAX CHECK: After a successful patch, the tool
+          automatically runs a language-appropriate syntax check
+          (e.g. `ruby -wc` for `.rb` files) and reports any errors
+          or warnings in the result message. You do NOT need to
+          invoke a separate syntax-check command afterwards; trust
+          the tool's own report.
         EOT
         parameters: Tool::Function::Parameters.new(
           type: 'object',
@@ -70,38 +62,44 @@ class OllamaChat::Tools::PatchFile
             edits: Tool::Function::Parameters::Property.new(
               type: 'array',
               description: <<~EOT,
-                A list of edits. Each edit must contain start_line, end_line,
-                and text. Set `text` to null to delete the line range
-                without replacement.
+                A list of edits. Each edit must contain start_line,
+                start_hash, and text. Set `text` to null to delete the
+                line range without replacement. end_line and end_hash
+                are optional (default to start_line and start_hash).
               EOT
               items: Tool::Function::Parameters::Property.new(
                 type: 'object',
                 description: <<~EOT,
                   An edit block containing the line range and replacement text
                 EOT
-                properties: {
-                  start_line: Tool::Function::Parameters::Property.new(
-                    type: 'integer', description: '1-indexed start line'
-                  ),
-                  end_line: Tool::Function::Parameters::Property.new(
-                    type: 'integer', description: '1-indexed end line'
-                  ),
-                  text: Tool::Function::Parameters::Property.new(
-                    type: 'string',
-                    description: 'The replacement text. Set to null to delete the range.'
-                  ),
-                },
-              )
-            ),
-            checksum: Tool::Function::Parameters::Property.new(
-              type: 'string',
-              description: <<~EOT
-                The CRC32 checksum of the file from the latest `read_file` call
-                (8 hex digits long).
-              EOT
+                 properties: {
+                   start_line: Tool::Function::Parameters::Property.new(
+                     type: 'integer', description: '1-indexed start line'
+                   ),
+                   start_hash: Tool::Function::Parameters::Property.new(
+                     type: 'string',
+                      description: '4-hex content hash of the start line, ' +
+                        'copied from the read_file prefix'
+                   ),
+                   end_line: Tool::Function::Parameters::Property.new(
+                     type: 'integer',
+                     description: '1-indexed end line (defaults to start_line)'
+                   ),
+                   end_hash: Tool::Function::Parameters::Property.new(
+                     type: 'string',
+                      description: '4-hex content hash of the end line, ' +
+                        'copied from the read_file prefix ' +
+                        '(defaults to start_hash)'
+                   ),
+                   text: Tool::Function::Parameters::Property.new(
+                     type: 'string',
+                     description: 'The replacement text. Set to null to delete the range.'
+                   ),
+                 },
+               )
             ),
           },
-          required: %w[path edits checksum]
+          required: %w[path edits]
         )
       )
     )
@@ -123,6 +121,11 @@ class OllamaChat::Tools::PatchFile
       raise OllamaChat::ToolFunctionArgumentError,
       'edits needs to be an array of edits'
     edits = edits.map(&:to_h)
+    edits.each_with_index do |e, i|
+      e[:start_hash] or raise OllamaChat::ToolFunctionArgumentError,
+        "Edit ##{i + 1} is missing start_hash — " \
+        "read the file with line_numbers: true first"
+    end
 
     path = args.path.full? or
       raise OllamaChat::ToolFunctionArgumentError,
@@ -134,20 +137,7 @@ class OllamaChat::Tools::PatchFile
       check: :file
     )
 
-    # Freshness check to prevent stale context patching
-    content, current_checksum = File.open(path, 'r') { |file|
-      [ file.read.tap { file.rewind }, '%08x' % Zlib.crc32(file) ]
-    }
-
-    if args.checksum != current_checksum
-      raise OllamaChat::ToolFunctionArgumentError,
-        "Stale context: File `#{path}` might have been modified since your " \
-        "last read and/or you passed the wrong checksum `#{args.checksum}`. " \
-        "Re-read the full file (no line range) to get a fresh checksum " \
-        "and verify your edit ranges."
-    end
-
-    # We use the content we just read for the patch, as it's verified fresh
+    content         = path.read
     patched_content = apply_edits(content, edits)
     result          = apply_patch(path, patched_content)
 
@@ -193,15 +183,12 @@ class OllamaChat::Tools::PatchFile
       end
     end
 
-    mtime, checksum = File.open(path, 'rb') {
-      [ _1.mtime.iso8601(0), '%08x' % Zlib.crc32(_1) ]
-    }
+    mtime = path.mtime.iso8601(0)
 
     (result | {
       path:         path.to_s,
       message:      ,
       mtime:        ,
-      checksum:     ,
       syntax_check: ,
     }).compact.to_json
 
@@ -230,7 +217,10 @@ class OllamaChat::Tools::PatchFile
     # 1. Validation & Overlap Check
     validate_and_check_overlaps!(edits, lines.size)
 
-    # 2. Application (Reverse order to preserve indices)
+    # 2. Boundary hash verification (before any modification)
+    verify_boundary_hashes!(lines, edits)
+
+    # 3. Application (Reverse order to preserve indices)
     sorted_edits = edits.sort_by { -_1[:start_line] }
 
     sorted_edits.each do |edit|
@@ -271,6 +261,36 @@ class OllamaChat::Tools::PatchFile
             "Overlapping search blocks detected: lines "\
             "#{e1[:start_line]}-#{e1[:end_line]} and #{e2[:start_line]}-#{e2[:end_line]}"
         end
+      end
+    end
+  end
+
+  # Verifies that the boundary hashes supplied in each edit match
+  # the current content of the file. Called after overlap validation
+  # but before any line is modified, so a stale anchor rejects the
+  # patch before the diff tool opens.
+  #
+  # @param lines [Array<String>] the file content split into chomped
+  #   lines
+  # @param edits [Array<Hash>] the edits with :start_hash and
+  #   :end_hash
+  # @raise [OllamaChat::ToolFunctionArgumentError] if a line is
+  #   out of range or a boundary hash does not match
+  def verify_boundary_hashes!(lines, edits)
+    edits.each_with_index do |edit, i|
+      edit[:end_hash] ||= edit[:start_hash]
+      [[edit[:start_line], edit[:start_hash]],
+       [edit[:end_line],   edit[:end_hash]]].each do |(ln, expected)|
+        line = lines[ln - 1]
+        raise OllamaChat::ToolFunctionArgumentError,
+          "Line #{ln} out of range (file has #{lines.size} lines) " \
+          unless line
+        next unless expected
+        actual = OllamaChat::Utils::LineHash.for(line)
+        raise OllamaChat::ToolFunctionArgumentError,
+          "Hash mismatch at line #{ln} (edit ##{i + 1}): expected " \
+          "#{expected}, found #{actual}. File changed since your read " \
+          "— re-read the region and retry." unless actual == expected
       end
     end
   end
