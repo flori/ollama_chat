@@ -380,6 +380,15 @@ module OC
           end
         end
 
+        module SENTRY
+          description 'Sentry tool configuration'
+
+          COMMAND = set do
+            description 'Path to the sentry binary'
+            default { `which 2>/dev/null sentry`.full?(:chomp) }
+          end
+        end
+
         module IMAGE_GENERATOR
           description 'Image generator configuration'
 
