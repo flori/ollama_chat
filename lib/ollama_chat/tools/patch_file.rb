@@ -139,7 +139,24 @@ class OllamaChat::Tools::PatchFile
 
     content         = path.read
     patched_content = apply_edits(content, edits)
-    result          = apply_patch(path, patched_content)
+
+    if checker = chat.syntax_checker_for(path)
+      pre_check = Tempfile.create(
+        [ path.basename.sub_ext('').to_s, path.extname ]
+      ) do |f|
+        f.write(patched_content)
+        f.flush
+        chat.run_syntax_check(checker, f.path)
+      end
+      if pre_check&.dig(:status) == 'fail' &&
+         !chat.confirm?(prompt: 'Syntax error — patch anyway? (p)', yes: ?p, timeout: 10)
+        raise OllamaChat::ToolFunctionArgumentError,
+          "Pre-flight syntax check failed; patch rejected. " \
+          "Fix the errors and retry.\n#{pre_check[:output]}"
+      end
+    end
+
+    result = apply_patch(path, patched_content)
 
     chat.log(:info, "File patched", data: {
       tool: name, path: path.to_s, success: result[:success], edits:

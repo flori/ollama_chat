@@ -235,10 +235,14 @@ describe OllamaChat::Tools::PatchFile do
       expect(tool).to receive(:digest).and_return 'old', 'new'
 
       checker = double('checker', cmd: ['ruby', '-wc'])
-      expect(chat).to receive(:syntax_checker_for).and_return(checker)
-      expect(chat).to receive(:run_syntax_check).with(checker, any_args)
-        .and_return({ status: 'fail',
-                      output: "test.rb:2: syntax error" })
+      expect(chat).to receive(:syntax_checker_for).twice
+        .and_return(checker)
+      expect(chat).to receive(:run_syntax_check).with(checker, any_args).twice
+        .and_return(
+          { status: 'pass', output: '' },
+          { status: 'fail',
+            output: "test.rb:2: syntax error" }
+        )
 
       result = tool.execute(tool_call)
       json = json_object(result)
@@ -257,11 +261,62 @@ describe OllamaChat::Tools::PatchFile do
       expect(chat).to receive(:edit_text_block).and_yield(tmp_double)
       expect(tool).to receive(:system).and_return(true)
       expect(tool).to receive(:digest).and_return 'old', 'new'
-      expect(chat).to receive(:syntax_checker_for).and_return(nil)
+      expect(chat).to receive(:syntax_checker_for).twice
+        .and_return(nil)
 
       result = tool.execute(tool_call)
       json = json_object(result)
       expect(json.syntax_check).to be_nil
+    end
+
+    it 'rejects patch on pre-flight failure when no key is pressed' do
+      File.write(test_rb_file, "def foo\n  42\nend\n")
+      edits = [{ start_line: 2, end_line: 2, start_hash: 'e65d', text: 'end' }]
+      args_double = double('Arguments', path: test_rb_file, edits:)
+      tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
+
+      checker = double('checker', cmd: ['ruby', '-wc'])
+      expect(chat).to receive(:syntax_checker_for).and_return(checker)
+      expect(chat).to receive(:run_syntax_check).with(checker, any_args)
+        .and_return({ status: 'fail',
+                      output: "test.rb:2: syntax error" })
+      expect(chat).to receive(:confirm?).and_return(nil)
+      expect(chat).not_to receive(:edit_text_block)
+
+      result = tool.execute(tool_call)
+      json = json_object(result)
+      expect(json.error).to eq 'OllamaChat::ToolFunctionArgumentError'
+      expect(json.message).to include('Pre-flight syntax check failed')
+    ensure
+      File.delete(test_rb_file) if File.exist?(test_rb_file)
+    end
+
+    it 'proceeds to diff when p is pressed on pre-flight failure' do
+      const_conf_as('OC::DIFF_TOOL' => Pathname.new(`which true`.chomp))
+      File.write(test_rb_file, "def foo\n  42\nend\n")
+      edits = [{ start_line: 2, end_line: 2, start_hash: 'e65d', text: 'end' }]
+      args_double = double('Arguments', path: test_rb_file, edits:)
+      tool_call = double('ToolCall', function: double(name: 'patch_file', arguments: args_double))
+
+      tmp_double = double('Tempfile', write: true, flush: true, path: '/tmp/test_patch')
+      expect(chat).to receive(:edit_text_block).and_yield(tmp_double)
+      expect(tool).to receive(:system).and_return(true)
+      expect(tool).to receive(:digest).and_return 'old', 'new'
+
+      checker = double('checker', cmd: ['ruby', '-wc'])
+      expect(chat).to receive(:syntax_checker_for).twice.and_return(checker)
+      expect(chat).to receive(:run_syntax_check).with(checker, any_args).twice
+        .and_return(
+          { status: 'fail', output: "test.rb:2: syntax error" },
+          { status: 'pass', output: '' }
+        )
+      expect(chat).to receive(:confirm?).and_return('p')
+
+      result = tool.execute(tool_call)
+      json = json_object(result)
+      expect(json.success).to eq true
+    ensure
+      File.delete(test_rb_file) if File.exist?(test_rb_file)
     end
   end
 end

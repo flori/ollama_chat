@@ -91,7 +91,7 @@ module OllamaChat::Dialog
         output.puts "\u231B #{answer}"
       end
       answer
-    when answer =~ yes
+    when yes === answer
       if keypress
         output.puts "\u2705 #{answer}"
       else
