@@ -371,6 +371,15 @@ module OC
           end
         end
 
+        module SEMAPHORE
+          description 'Semaphore CI/CD tool configuration'
+
+          SEM_AI = set do
+            description 'Path to the sem-ai CLI binary'
+            default { `which 2>/dev/null sem-ai`.full?(:chomp) }
+          end
+        end
+
         module IMAGE_GENERATOR
           description 'Image generator configuration'
 

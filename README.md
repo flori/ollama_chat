@@ -97,6 +97,7 @@ The following environment variables can be used to configure behavior:
 - `OLLAMA_CHAT_TOOLS_JIRA_USER` - Username for Jira authentication
 - `OLLAMA_CHAT_TOOLS_JIRA_API_TOKEN` - API token for Jira authentication
 - `OLLAMA_CHAT_TOOLS_JIRA_TWG` - Path to the twg CLI binary
+- `OLLAMA_CHAT_TOOLS_SEMAPHORE_SEM_AI` - Path to the sem-ai CLI binary
 - `OLLAMA_CHAT_TOOLS_IMAGE_GENERATOR_URL` - Base URL for ComfyUI server
 - `OLLAMA_CHAT_TOOLS_IMAGE_GENERATOR_WORKFLOW` - ComfyUI workflow as JSON string
 - `OLLAMA_CHAT_TOOLS_IMAGE_GENERATOR_PROMPT_NODE_ID` - Prompt node ID
@@ -599,7 +600,7 @@ context, manipulate files, and retrieve external information.
 | :--- | :--- | :--- |
 | **Filesystem** | `read_file`, `write_file`, `patch_file`, `delete_file`, `move_file`, `list_directory`, `execute_grep`, `execute_shell` | Read, write, and search files within allowed directories; run shell commands as a last resort. |
 | **Ruby/Dev** | `resolve_tag`, `execute_ri`, `lookup_gem_path`, `run_tests`, `eval_ruby` | Introspect Ruby code, check documentation, and run test suites. |
-| **Web/External** | `search_web`, `get_url`, `browse`, `get_rfc`, `get_cve`, `get_endoflife`, `get_ghr`, `get_jira_issue`, `execute_jira_twg` | Access the internet, fetch specific URLs, and look up technical standards; run Jira CLI queries via `twg`. |
+| **Web/External** | `search_web`, `get_url`, `browse`, `get_rfc`, `get_cve`, `get_endoflife`, `get_ghr`, `get_jira_issue`, `execute_jira_twg`, `execute_sem_ai` | Access the internet, fetch specific URLs, and look up technical standards; run Jira CLI queries via `twg` and Semaphore CI/CD commands via `sem-ai`. |
 | **System/Util** | `get_time`, `get_location`, `get_current_weather`, `generate_password`, `compute_bmi`, `roll_dice` | General utility functions for time, location, and simple calculations. |
 | **Editor/Clip** | `copy_to_clipboard`, `paste_from_clipboard`, `paste_into_editor`, `open_file_in_editor` | Bridge the gap between the chat and the system clipboard or editor. |
 | **Knowledge** | `search_knowledge`, `lookup_group`, `memorize`, `forget` | Semantic search for specific snippets, retrieving prior message groups by UUID, and per-persona persistent memory. |
@@ -664,6 +665,7 @@ when they are absent.
 | `say` | macOS system TTS | Required only when `voice.handler` is `OllamaChat::Say` (macOS only) |
 | `ctags` | Symbol resolution | Part of **Exuberant Ctags** or **Universal Ctags**; required for `resolve_tag` tool |
 | `twg` | Jira / Teamwork Graph CLI | Required for `execute_jira_twg` and `get_jira_issue` tools |
+| `sem-ai` | Semaphore CI/CD CLI | Required for `execute_sem_ai` tool; shares `~/.sem.yaml` with the legacy `sem` CLI |
 | `pandoc` | EPUB document parsing | Part of **Pandoc**; used when importing `.epub` files |
 | `gs` | PDF compression | Part of **Ghostscript**; used when parsing PDFs |
 | `ctc` / `pbcopy` / `wl-copy` | Clipboard copy | `ctc` (default), `pbcopy` (macOS), `wl-copy` (Wayland); configurable via `copy:` in `config.yml` |
