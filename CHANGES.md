@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-11 v0.0.157
+
+### Fixes
+- Renamed the `ollama:` keyword argument to `client:` when initializing
+  `Documentrix::Documents` in `chat.rb` and the `Semantic` splitter in
+  `source_fetching.rb`.
+
 ## 2026-12-11 v0.0.156
 
 ### Breaking
