@@ -714,10 +714,11 @@ tools:
       default: true
     paste_from_clipboard:
       result_display_timeout: 3
+      require_confirmation: true
       default: true
     paste_into_editor:
       result_display_timeout: 3
-      require_confirmation: false
+      require_confirmation: true
       default: true
     execute_ri:
       result_display_timeout: 3
