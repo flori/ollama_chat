@@ -42,7 +42,7 @@ GemHadar do
   dependency             'json-generic_object',   '>= 0.2.0'
   dependency             'excon',                 '~> 1.0'
   dependency             'ollama-ruby',           '~> 1.27'
-  dependency             'documentrix',           '>= 0.8.1'
+  dependency             'documentrix',           '>= 1.0.0'
   dependency             'unix_socks',            '>= 0.4'
   dependency             'rss',                   '~> 0.3'
   dependency             'term-ansicolor',        '~> 1.11'
