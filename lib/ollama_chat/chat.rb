@@ -610,7 +610,7 @@ class OllamaChat::Chat
       pull_model_unless_present(@embedding_model, ollama: embedding_ollama)
       collection = initial_collection
       @documents = Documentrix::Documents.new(
-        ollama:            embedding_ollama,
+        client:            embedding_ollama,
         model:             @embedding_model,
         model_options:     config.embedding.model.options,
         embedding_length:  config.embedding.model.embedding_length,
