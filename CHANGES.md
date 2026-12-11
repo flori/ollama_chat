@@ -1,5 +1,51 @@
 # Changes
 
+## 2026-12-11 v0.0.156
+
+### Breaking
+- `patch_file`: The `checksum` parameter is no longer required. Edits now
+  require a `start_hash` (4-hex SHA256) and optionally an `end_hash`.
+- `read_file`: The `checksum` field is removed from the output. When
+  `line_numbers` is enabled, each line is now prefixed with a 4-hex content
+  hash (e.g., `666: a3f2: content`).
+
+### Features
+- `patch_file`: Added pre-flight syntax check. The tool now writes the patched
+  content to a temporary file and runs a syntax check before opening the diff
+  editor. If the check fails, the user is prompted to confirm proceeding;
+  otherwise, a `ToolFunctionArgumentError` is raised.
+- `patch_file`: Added `verify_boundary_hashes!` method to recompute and verify
+  line hashes from disk before applying edits, preventing stale context errors
+  without requiring a full file read.
+
+### Fixes
+- `dialog`: Fixed `TypeError` in `Dialog#answer` by replacing `answer =~ yes`
+  with `yes === answer` to correctly handle both `String` and `Regexp`
+  matchers.
+
+### Improvements
+- `patch_file`: Replaced whole-file CRC32 checksum validation with per-boundary
+  line hash verification. This allows partial file reads to be used for
+  patching and prevents unrelated changes elsewhere in the file from
+  invalidating the patch.
+- `read_file`: Updated line prefix format to include content hashes, enabling
+  precise anchoring for `patch_file`.
+- `utils`: Added `OllamaChat::Utils::LineHash` module to centralize the
+  computation of 4-hex truncated SHA256 hashes for line content.
+- `chat`: Removed unused `require 'zlib'`.
+
+### Build & CI
+- `gemspec`: Added `lib/ollama_chat/utils/line_hash.rb` to `s.files` and
+  `s.extra_rdoc_files`.
+
+### Testing
+- `patch_file`: Updated existing specs to account for the new pre-flight syntax
+  check and boundary hash verification. Added new specs to verify that
+  pre-flight failures raise errors before the diff tool opens and that pressing
+  `p` allows the patch to proceed.
+- `read_file`: Updated specs to reflect the new line prefix format including
+  content hashes and the removal of the `checksum` field.
+
 ## 2026-12-10 v0.0.155
 
 ### Features
