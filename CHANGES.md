@@ -1,5 +1,47 @@
 # Changes
 
+## 2026-12-12 v0.0.158
+
+### Features
+- Streaming output now renders in the terminal's alternate screen buffer. A new
+  `BufferIO` class tees output to an internal buffer and `STDOUT`, clearing the
+  buffer on `erase_display` to retain only the latest frame. `FollowChat#call`
+  enters the alternate screen on the first streaming chunk, and
+  `FollowChat#finish` exits it and flushes the accumulated frame to the main
+  screen to preserve scrollback.
+- Clipboard tools (`paste_into_editor` and `paste_from_clipboard`) now require
+  user confirmation before executing, preventing unapproved repeat pastes.
+
+### Fixes
+- Removed a stale positional argument in `display_output` that was passed to
+  `display_formatted_terminal_output`, which only accepts keyword arguments.
+  This resolved an `ArgumentError` when non-streaming markdown output hit a
+  pager.
+- Removed redundant screen cleanup logic from `choose_entry` and `choose_multi`
+  in the chooser utility. The `search_ui` gem now manages its own alternate
+  screen buffer and exits it in an `ensure` block, restoring the main screen
+  with prior content intact.
+
+### Improvements
+- Compact line-number prefix format in `read_file` changed from `23: fe23:
+  content` to `23:fe23|content` to save whitespace tokens per line. Tool
+  descriptions and `patch_file` documentation updated to reflect the new
+  format.
+
+### Build & CI
+- Bumped `search_ui` dependency floor from **0.4** to **0.6** to support the
+  alternate screen exit contract.
+- Bumped `term-ansicolor` dependency from **~> 1.11** to **~> 1.13** for
+  alternate screen helpers.
+- Bumped `documentrix` dependency from **0.8.1** to **1.0.0**.
+- Updated `rubygems_version` in the gemspec from **4.1.1** to **4.1.2**.
+
+### Testing
+- Updated `follow_chat_spec` to stub `wrapped_output` on the `output` double
+  and added an expectation for the alternate screen entry escape sequence.
+- Updated `read_file_spec` assertions to match the new compact line-number
+  prefix format.
+
 ## 2026-12-11 v0.0.157
 
 ### Fixes
