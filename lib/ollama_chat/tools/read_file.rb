@@ -30,7 +30,7 @@ class OllamaChat::Tools::ReadFile
           config or source files. You can optionally specify a line
           range to read. When `line_numbers: true`, each line is
           prefixed with its number and a 4-hex content hash (e.g.
-          `666: a3f2: def foo`). The hash is the anchor for
+          `666:a3f2|def foo`). The hash is the anchor for
           `patch_file` — copy it from the read output to verify the
           file hasn’t changed on disk. Partial reads yield usable
           anchors, so read only the region you need.
@@ -58,7 +58,7 @@ class OllamaChat::Tools::ReadFile
               description: <<~EOT
                 Whether to prefix each line with its line number and
                 content hash, e.g.
-                "666: a3f2: The line content…"
+                 "666:a3f2|The line content…"
                 (default: #{!!tool_config.line_numbers?})
               EOT
             )
@@ -146,7 +146,7 @@ class OllamaChat::Tools::ReadFile
       next if ln < s
 
       if line_numbers
-        new_content << "#{ln}: #{OllamaChat::Utils::LineHash.for(line)}: #{line}"
+        new_content << "#{ln}:#{OllamaChat::Utils::LineHash.for(line)}|#{line}"
       else
         new_content << line
       end

@@ -35,7 +35,7 @@ class OllamaChat::Tools::PatchFile
 
           LINE HASHES: Every line in a `read_file` result with
           `line_numbers: true` carries a 4-hex content hash in its
-          prefix (e.g. `666: a3f2: def foo`). Copy `start_hash`
+          prefix (e.g. `666:a3f2|def foo`). Copy `start_hash`
           (and `end_hash` for multi-line edits) from the prefix of
           the lines you are replacing. The tool recomputes each hash
           from disk before opening the diff and rejects the patch if
