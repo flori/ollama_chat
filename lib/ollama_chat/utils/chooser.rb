@@ -69,12 +69,7 @@ module OllamaChat::Utils::Chooser
     )
     entry                     = search.start
     self.current_search_state = search.state if dynamic_defined?(:current_search_state)
-    if entry
-      entry
-    else
-      print clear_screen, move_home
-      nil
-    end
+    entry
   end
 
   # The choose_multi method presents a list of entries for multi-selection.
@@ -134,12 +129,7 @@ module OllamaChat::Utils::Chooser
     )
     entry                     = search.start
     self.current_search_state = search.state if dynamic_defined?(:current_search_state)
-    if entry
-      entry
-    else
-      print clear_screen, move_home
-      nil
-    end
+    entry
   end
 
   # Wraps a block of code to provide a fresh search state for sequential

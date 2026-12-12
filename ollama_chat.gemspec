@@ -45,7 +45,7 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency("kramdown-ansi".freeze, ["~> 0.9".freeze])
   s.add_runtime_dependency("complex_config".freeze, ["~> 0.22".freeze, ">= 0.22.2".freeze])
   s.add_runtime_dependency("tins".freeze, ["~> 1.62".freeze])
-  s.add_runtime_dependency("search_ui".freeze, [">= 0.4".freeze])
+  s.add_runtime_dependency("search_ui".freeze, [">= 0.6".freeze])
   s.add_runtime_dependency("amatch".freeze, ["~> 0.4".freeze])
   s.add_runtime_dependency("pdf-reader".freeze, ["~> 2.0".freeze])
   s.add_runtime_dependency("csv".freeze, ["~> 3.0".freeze])
