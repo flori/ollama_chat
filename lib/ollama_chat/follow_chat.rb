@@ -306,7 +306,7 @@ class OllamaChat::FollowChat
   def display_output
     @messages.use_pager do |output|
       if chat.markdown.on?
-        display_formatted_terminal_output(output)
+        display_formatted_terminal_output
       else
         output.print(last_message_with_user)
       end
