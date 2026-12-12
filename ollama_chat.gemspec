@@ -18,7 +18,7 @@ Gem::Specification.new do |s|
   s.licenses = ["MIT".freeze]
   s.rdoc_options = ["--title".freeze, "OllamaChat - A command-line interface (CLI) for interacting with an Ollama AI model.".freeze, "--main".freeze, "README.md".freeze]
   s.required_ruby_version = Gem::Requirement.new(">= 3.2".freeze)
-  s.rubygems_version = "4.1.1".freeze
+  s.rubygems_version = "4.1.2".freeze
   s.summary = "A command-line interface (CLI) for interacting with an Ollama AI model.".freeze
 
   s.specification_version = 4
@@ -38,7 +38,7 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency("documentrix".freeze, [">= 1.0.0".freeze])
   s.add_runtime_dependency("unix_socks".freeze, [">= 0.4".freeze])
   s.add_runtime_dependency("rss".freeze, ["~> 0.3".freeze])
-  s.add_runtime_dependency("term-ansicolor".freeze, ["~> 1.11".freeze])
+  s.add_runtime_dependency("term-ansicolor".freeze, ["~> 1.13".freeze])
   s.add_runtime_dependency("redis".freeze, ["~> 5.0".freeze])
   s.add_runtime_dependency("mime-types".freeze, ["~> 3.0".freeze])
   s.add_runtime_dependency("reverse_markdown".freeze, ["~> 3.0".freeze])
