@@ -166,7 +166,7 @@ class OllamaChat::FollowChat
     if @alternate_screen
       @alternate_screen = false
       output.wrapped_output.print exit_alternate_screen
-      output.wrapped_output.print output.string, ?\n
+      output.wrapped_output.print output.string
     end
     self
   end
