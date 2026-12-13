@@ -1,5 +1,23 @@
 # Changes
 
+## 2026-12-13 v0.0.159
+
+### Fixes
+- Reverted the "Stream in alternate screen with scrollback tee" feature,
+  removing the `BufferIO` class and associated alternate screen logic from
+  `OllamaChat::FollowChat`.
+- Reverted the addition of a trailing newline to the alternate screen flush in
+  `OllamaChat::FollowChat#finish`.
+
+### Build & CI
+- Retained the `term-ansicolor` dependency requirement to `~> 1.13` in
+  `Rakefile` and `ollama_chat.gemspec`.
+- Updated the `rubygems_version` to **4.1.2** in `ollama_chat.gemspec`.
+
+### Testing
+- Removed the expectation for the alternate screen entry escape sequence
+  (`\e[?1049h`) in `spec/ollama_chat/follow_chat_spec.rb`.
+
 ## 2026-12-12 v0.0.158
 
 ### Features
