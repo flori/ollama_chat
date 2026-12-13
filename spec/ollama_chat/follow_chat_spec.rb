@@ -38,7 +38,6 @@ describe OllamaChat::FollowChat do
     )
     message = OllamaChat::Message.new(role: 'assistant', content: 'world')
     response = double(message:, done: false)
-    expect(output).to receive(:print).with("\e[?1049h")
     expect(output).to receive(:print).with(
       "\e[1;1H", "\e[J", "📨 \e[1m\e[38;5;111massistant\e[0m\e[0m:\nworld"
     )

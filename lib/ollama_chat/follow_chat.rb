@@ -14,60 +14,6 @@ class OllamaChat::FollowChat
   include OllamaChat::Utils::ValueFormatter
   include OllamaChat::Feedback
 
-  # Tee output to an internal buffer while writing to a wrapped
-  # `STDOUT`-like IO. Used during streaming to accumulate the final
-  # rendered frame so it can be flushed to the main screen after the
-  # alternate screen buffer is exited.
-  #
-  # Only the most recent frame is retained: `print` clears the buffer
-  # when it receives an `erase_display` escape, matching the full-redraw
-  # strategy of `display_formatted_terminal_output`.
-  #
-  # @example
-  #   buf = BufferIO.new(STDOUT)
-  #   buf.print(buf.erase_display, 'hello')
-  #   buf.string # => "hello"
-  class BufferIO < StringIO
-    # Creates a new BufferIO wrapping the given output.
-    #
-    # @param output [IO] the output stream to tee every print to
-    def initialize(output)
-      super('')
-      output.sync     = true
-      @wrapped_output = output
-    end
-
-    # @!attribute [r] wrapped_output
-    #   @return [IO] the wrapped output stream
-    attr_reader :wrapped_output
-
-    # Writes to both the internal buffer and the wrapped output.
-    # Clears the buffer when an `erase_display` escape is encountered.
-    #
-    # @param args [Array<String>] strings to print
-    # @return [nil]
-    def print(*args)
-      args.each do |a|
-        if a == erase_display
-          string.clear
-        end
-        super(a)
-      end
-      @wrapped_output.print(*args)
-      nil
-    end
-
-    private
-
-    # Returns the ANSI escape sequence that clears the entire screen,
-    # used as the buffer-clearing trigger in `#print`.
-    #
-    # @return [String] the `\e[2J` escape sequence
-    def erase_display
-      @erase_display ||+ Term::ANSIColor.erase_in_display(nil)
-    end
-  end
-
   # Initializes a new instance of OllamaChat::FollowChat.
   #
   # @param chat [OllamaChat::Chat] The chat object, which represents the
@@ -81,9 +27,9 @@ class OllamaChat::FollowChat
   #
   # @return [OllamaChat::FollowChat] A new instance of OllamaChat::FollowChat.
   def initialize(chat:, messages:, group_uuid: nil, voice: nil, output: STDOUT)
-    output = BufferIO.new(output)
     super(output:)
     @chat       = chat
+    output.sync = true
     @messages   = messages
     @group_uuid = group_uuid
     @sender     = nil
@@ -132,10 +78,6 @@ class OllamaChat::FollowChat
       ensure_assistant_response_exists
       update_last_message(response)
       if chat.stream.on?
-        unless @alternate_screen
-          @alternate_screen = true
-          output.wrapped_output.print enter_alternate_screen
-        end
         display_formatted_terminal_output(height: Tins::Terminal.lines - 1)
       else
         if display_output
@@ -149,25 +91,6 @@ class OllamaChat::FollowChat
 
     chat.tool_call_processor.handle(response)
 
-    self
-  end
-
-  # Exits the alternate screen buffer and flushes the accumulated
-  # rendered frame to the main screen. The frame is written to the
-  # wrapped output (i.e. scrollback) after the alt-screen escape is
-  # emitted, so the final assistant response persists in the terminal
-  # history after the alt screen is dismissed.
-  #
-  # Safe to call unconditionally; a no-op when streaming is off or
-  # the alt screen was never activated.
-  #
-  # @return [FollowChat] self, for chaining
-  def finish
-    if @alternate_screen
-      @alternate_screen = false
-      output.wrapped_output.print exit_alternate_screen
-      output.wrapped_output.print output.string
-    end
     self
   end
 

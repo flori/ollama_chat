@@ -530,8 +530,6 @@ class OllamaChat::Chat
         else
           raise
         end
-      ensure
-        handler.finish
       end
 
       case type

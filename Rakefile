@@ -45,7 +45,7 @@ GemHadar do
   dependency             'documentrix',           '>= 1.0.0'
   dependency             'unix_socks',            '>= 0.4'
   dependency             'rss',                   '~> 0.3'
-  dependency             'term-ansicolor',        '~> 1.13'
+  dependency             'term-ansicolor',        '~> 1.11'
   dependency             'redis',                 '~> 5.0'
   dependency             'mime-types',            '~> 3.0'
   dependency             'reverse_markdown',      '~> 3.0'
