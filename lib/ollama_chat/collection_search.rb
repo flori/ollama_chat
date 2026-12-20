@@ -24,9 +24,7 @@ module OllamaChat::CollectionSearch
     tags = Documentrix::Utils::Tags.new(
       tags, valid_tag: /\A#*([-\w.\]\[]+)/
     )
-    effective_query  = query.first(
-      config.embedding.model.context_length
-    )
+    effective_query  = guard_query_length(query)
     embedding_prompt = config.embedding.model.prompt?
     log(
       :info, 'Embedding search request',
@@ -57,6 +55,25 @@ module OllamaChat::CollectionSearch
       }
     )
     records
+  end
+
+  # Truncates the query so its estimated token count fits within the
+  # embedding model's context window. Uses proportional scaling derived
+  # from the crude estimator — no magic ratio.
+  #
+  # @param query [String] the raw search query
+  # @return [String] the query, possibly truncated
+  def guard_query_length(query)
+    ctx = config.embedding.model.context_length
+    return query unless ctx
+
+    es = OllamaChat::TokenEstimator.estimate(query)
+    return query if es.tokens <= ctx
+
+    max_chars = (query.length * ctx / es.tokens).to_i
+    log(:warn, 'Query exceeds embedding context, truncating',
+        data: { query_tokens: es.tokens, ctx:, max_chars: })
+    query[0, max_chars]
   end
 
   # Reranks a set of records using the LLM with the `rerank` prompt.
