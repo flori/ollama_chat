@@ -15,6 +15,46 @@ describe OllamaChat::CollectionSearch do
     double('Record', text:, similarity:, tags_set: double('TagsSet', to_s: tags))
   end
 
+  describe '#guard_query_length' do
+    let(:ctx) { 50 }
+
+    before do
+      allow(chat).to receive(:log)
+    end
+
+    def config_with_context(ctx)
+      double('Config', embedding: double(
+        'Emb', model: double('Model', context_length: ctx)
+      ))
+    end
+
+    it 'returns the query unchanged when no context length is set' do
+      allow(chat).to receive(:config).and_return(config_with_context(nil))
+      expect(OllamaChat::TokenEstimator).not_to receive(:estimate)
+      expect(chat.guard_query_length('hello')).to eq 'hello'
+    end
+
+    it 'returns the query unchanged when tokens fit the context' do
+      allow(chat).to receive(:config).and_return(config_with_context(ctx))
+      allow(OllamaChat::TokenEstimator).to receive(:estimate)
+        .and_return(double('Estimate', tokens: ctx))
+      expect(chat.guard_query_length('hello there')).to eq 'hello there'
+      expect(chat).not_to have_received(:log)
+    end
+
+    it 'truncates proportionally and warns when tokens exceed context' do
+      allow(chat).to receive(:config).and_return(config_with_context(ctx))
+      allow(OllamaChat::TokenEstimator).to receive(:estimate)
+        .and_return(double('Estimate', tokens: 100))
+      query = 'x' * 100
+      expect(chat.guard_query_length(query)).to eq 'x' * 50
+      expect(chat).to have_received(:log).with(
+        :warn, 'Query exceeds embedding context, truncating',
+        data: hash_including(query_tokens: 100, ctx: 50, max_chars: 50)
+      )
+    end
+  end
+
   describe '#trigger_inject' do
     before do
       allow(chat).to receive(:log)
