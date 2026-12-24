@@ -108,16 +108,12 @@ module OllamaChat::Information
     end
 
     profiles = models::ModelOptions.where(model_name: @model).order(:profile).all
-    if profiles.full?
-      output.puts "  Stored Profile Options:"
-      profiles.each do |p|
-        output.puts <<~EOT.gsub(/^/, '      ')
-          #{bold{p.profile}}:
-            #{JSON.pretty_generate(p.options)}
-        EOT
-      end
-    elsif config.model.options.full?
-      output.puts "  Default Options: #{JSON.pretty_generate(mo).gsub(/(?<!\A)^/, '  ')}"
+    output.puts "  Stored Profile Options:"
+    profiles.each do |p|
+      output.puts <<~EOT.gsub(/^/, '      ')
+        #{bold{p.profile}}:
+          #{JSON.pretty_generate(p.options)}
+      EOT
     end
 
     if model_options.present?
