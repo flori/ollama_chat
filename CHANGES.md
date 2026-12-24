@@ -1,5 +1,33 @@
 # Changes
 
+## 2026-12-24 v0.0.160
+
+### Features
+- Added `guard_query_length` method to `OllamaChat::CollectionSearch` to
+  estimate token counts using `OllamaChat::TokenEstimator` and proportionally
+  truncate search queries that exceed the embedding model's context window.
+- Added warning logs when queries are truncated, including estimated token
+  count, context limit, and maximum allowed character count.
+
+### Fixes
+- Removed unreachable `elsif config.model.options.full?` branch in `info_model`
+  that printed a redundant "Default Options" section.
+- `info_model` now unconditionally prints the "Stored Profile Options:" header.
+
+### Improvements
+- Replaced inline `query.first` truncation in `OllamaChat::CollectionSearch`
+  with the new `guard_query_length` method to prevent search failures caused by
+  queries exceeding the embedding model's context window.
+
+### Build & CI
+- Updated `valkey/valkey` image from **9.1.4-alpine** to **9.1.5-alpine** in
+  `docker-compose.yml`.
+
+### Testing
+- Added specs for `guard_query_length` in `collection_search_spec.rb` covering
+  nil-context early-out, fits boundary, and truncate path with proportional
+  `max_chars` calculation and log assertions.
+
 ## 2026-12-13 v0.0.159
 
 ### Fixes
