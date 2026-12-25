@@ -126,4 +126,54 @@ describe OllamaChat::Information do
         to eq('http://host:11434')
     end
   end
+
+  describe '#machine_profile' do
+    it 'returns nil when fastfetch is missing' do
+      const_conf_as('OC::FASTFETCH' => nil)
+      expect(chat.expose(:machine_profile)).to be_nil
+      expect(chat.expose(:machine_profile)).to be_nil
+    end
+
+    it 'parses fastfetch JSON output' do
+      script = asset_tmp_path('tmp/fake_fastfetch')
+      File.write(script, <<~SH)
+        #!/bin/sh
+        echo '[
+          {"type":"OS","result":{"name":"Omarchy","versionID":"4.6.1","idLike":"arch"}},
+          {"type":"Title","result":{"hostName":"dev","userName":"flori"}},
+          {"type":"Kernel","result":{"release":"7.3.8-2-omarchy","architecture":"x86_64"}},
+          {"type":"CPU","result":{"cpu":"AMD Ryzen 7 9700X (16)"}},
+          {"type":"GPU","result":[
+            {"type":"Integrated","name":"Radeon Graphics"},
+            {"type":"Discrete","name":"AMD Radeon RX 9070 XT"}
+          ]},
+          {"type":"WM","result":{"processName":"Hyprland","protocolName":"Wayland"}},
+          {"type":"DE","error":"No DE found"},
+          {"type":"Memory","result":{"total":67047337984}},
+          {"type":"Editor","result":{"exe":"vim","version":"9.2"}},
+          {"type":"Packages","result":{"all":1970}},
+          {"type":"Chassis","result":{"type":"ITX"}},
+          {"type":"Board","result":{"name":"ROG STRIX B650E-I"}},
+          {"type":"BIOS","result":{"type":"UEFI","version":"3842"}}
+        ]'
+      SH
+      File.chmod(0o755, script)
+      const_conf_as('OC::FASTFETCH' => script.to_path)
+      result = chat.expose(:machine_profile)
+      expect(result).to include('Omarchy 4.6.1 (arch)')
+      expect(result).to include('host: dev')
+      expect(result).to include('7.3.8-2-omarchy x86_64')
+      expect(result).to include('AMD Ryzen 7 9700X (16)')
+      expect(result).to include('AMD Radeon RX 9070 XT')
+      expect(result).to include('Hyprland/Wayland (no DE)')
+      expect(result).to include(chat.expose(:format_bytes, 67_047_337_984))
+      expect(result).to include('vim 9.2')
+      expect(result).to include('1970 pkgs')
+      expect(result).to include('ITX')
+      expect(result).to include('ROG STRIX B650E-I')
+      expect(result).to include('UEFI 3842')
+    ensure
+      script&.delete if defined?(script) && script&.exist?
+    end
+  end
 end

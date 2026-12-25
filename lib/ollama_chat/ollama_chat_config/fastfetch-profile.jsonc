@@ -6,7 +6,7 @@
   },
   "logo": null,
   "modules": [
-    "os", "kernel", "cpu", "gpu", "de", "wm",
+    "title", "os", "kernel", "cpu", "gpu", "de", "wm",
     "terminal", "memory", "editor",
     "packages", "chassis", "board", "bios"
   ]

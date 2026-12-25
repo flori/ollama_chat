@@ -475,16 +475,17 @@ module OllamaChat::Information
   # Builds and caches a compact, single-line description of the host
   # machine, derived from a `fastfetch` run against the bundled profile
   # (+OC::FASTFETCH+). The profile requests a focused set of modules
-  # (os, kernel, cpu, gpu, de, wm, terminal, memory, editor, packages,
-  # chassis, board, bios) so the result stays small enough to inject into
-  # the system prompt at zero per-turn cost.
+  # (os, title, kernel, cpu, gpu, de, wm, terminal, memory, editor,
+  # packages, chassis, board, bios) so the result stays small enough to
+  # inject into the system prompt at zero per-turn cost.
+
   #
   # Gracefully degrades to `'n/a'` when +fastfetch+ is not installed or
   # the config is missing, so a missing optional dependency never breaks
   # session startup.
   #
   # @return [String] e.g.
-  #   `C64 1541 (c64) · 6502@1MHz m64 · MOS Technology 6502 ·
+  #   `host: c64 · C64 1541 (c64) · 6502@1MHz m64 · MOS Technology 6502 ·
   #    NVIDIA GeForce RTX 5090 (32GB) · VIC-II (no DE) · Home Computer ·
   #    PET2001N-Board · MOS 3.0 UEFI 4000 · 64 KiB · vim 1.0 · 1 pkgs`
   def machine_profile
@@ -503,6 +504,8 @@ module OllamaChat::Information
         case m.type
         when 'OS'
           "%s %s (%s)" % [ r.name, r.versionID, r.idLike ]
+        when 'Title'
+          "host: %s" % r.hostName
         when 'Kernel'
           "%s %s" % [ r.release, r.architecture ]
         when 'CPU'
