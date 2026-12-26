@@ -139,7 +139,7 @@ class OllamaChat::Tools::SearchKnowledge
 
     chat.log(:info, "Snippets retrieved", data: {
       tool:       name,
-      url:        chat.embedding_ollama.base_url,
+      url:        redact_password(chat.embedding_ollama.base_url),
       model:      chat.config.embedding.model.to_h,
       collection: chat.collection,
       rerank:,

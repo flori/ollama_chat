@@ -5,6 +5,7 @@
 # `/collection query` command and the trigger mechanism can reuse
 # the same search + rerank pipeline without duplicating logic.
 module OllamaChat::CollectionSearch
+  include OllamaChat::Utils::Redact
   include Kramdown::ANSI::Width
 
   # Searches the active document collection for records matching
@@ -29,7 +30,7 @@ module OllamaChat::CollectionSearch
     log(
       :info, 'Embedding search request',
       data: {
-        url:        embedding_ollama.base_url,
+        url:        redact_password(embedding_ollama.base_url),
         model:      config.embedding.model.to_h,
         collection: collection,
         query:      effective_query,
@@ -47,7 +48,7 @@ module OllamaChat::CollectionSearch
     log(
       :info, 'Embedding search response',
       data: {
-        url:          embedding_ollama.base_url,
+        url:          redact_password(embedding_ollama.base_url),
         collection:   collection,
         query:        effective_query,
         result_count: records.size,
