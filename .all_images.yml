@@ -28,6 +28,7 @@ after: |-
 fail_fast: true
 
 images:
+  ruby:4.1-trixie: *script
   ruby:4.0-trixie: *script
   ruby:3.4-trixie: *script
   ruby:3.3-trixie: *script
