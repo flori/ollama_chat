@@ -1,5 +1,28 @@
 # Changes
 
+## 2026-12-28 v0.0.161
+
+### Features
+- Include hostname in `machine_profile` output by parsing the `Title` module
+  from `fastfetch`. The hostname is rendered as `host: <name>`.
+
+### Improvements
+- Redact password credentials from embedding server URLs in log output by
+  wrapping `embedding_ollama.base_url` and `chat.embedding_ollama.base_url`
+  with `redact_password` in `collection_search.rb` and `search_knowledge.rb`.
+
+### Build & CI
+- Update minimum `documentrix` dependency requirement from **1.0.0** to
+  **1.0.1**.
+- Update `gem_hadar` development dependency requirement from **2.28.1** to
+  **3.0.3**.
+- Update `rubygems_version` in `ollama_chat.gemspec` to **4.1.4**.
+- Add Ruby 4.1 trixie image to test matrix
+
+### Testing
+- Add tests for `#machine_profile` to verify parsing of `fastfetch` JSON output
+  and graceful handling when `fastfetch` is missing.
+
 ## 2026-12-24 v0.0.160
 
 ### Features
