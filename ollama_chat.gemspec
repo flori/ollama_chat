@@ -18,12 +18,12 @@ Gem::Specification.new do |s|
   s.licenses = ["MIT".freeze]
   s.rdoc_options = ["--title".freeze, "OllamaChat - A command-line interface (CLI) for interacting with an Ollama AI model.".freeze, "--main".freeze, "README.md".freeze]
   s.required_ruby_version = Gem::Requirement.new(">= 3.2".freeze)
-  s.rubygems_version = "4.1.2".freeze
+  s.rubygems_version = "4.1.4".freeze
   s.summary = "A command-line interface (CLI) for interacting with an Ollama AI model.".freeze
 
   s.specification_version = 4
 
-  s.add_development_dependency("gem_hadar".freeze, [">= 2.28.1".freeze])
+  s.add_development_dependency("gem_hadar".freeze, [">= 3.0.3".freeze])
   s.add_development_dependency("all_images".freeze, ["~> 0.12".freeze])
   s.add_development_dependency("rspec".freeze, ["~> 3.2".freeze])
   s.add_development_dependency("kramdown".freeze, ["~> 2.0".freeze])
